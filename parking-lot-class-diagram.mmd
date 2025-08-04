@@ -1,0 +1,130 @@
+classDiagram
+    class Vehicle {
+        <<interface>>
+        +GetVehicleType() VehicleType
+        +GetLicensePlate() string
+        +GetSpotSize() SpotSize
+    }
+    
+    class Bike {
+        -licensePlate: string
+        +GetVehicleType() VehicleType
+        +GetLicensePlate() string
+        +GetSpotSize() SpotSize
+    }
+    
+    class Car {
+        -licensePlate: string
+        +GetVehicleType() VehicleType
+        +GetLicensePlate() string
+        +GetSpotSize() SpotSize
+    }
+    
+    class Truck {
+        -licensePlate: string
+        +GetVehicleType() VehicleType
+        +GetLicensePlate() string
+        +GetSpotSize() SpotSize
+    }
+    
+    class VehicleFactory {
+        +CreateVehicle(VehicleType, string) Vehicle
+    }
+    
+    class ParkingSpot {
+        -id: string
+        -spotSize: SpotSize
+        -vehicle: Vehicle
+        -available: bool
+        -mu: sync.Mutex
+        +WithId(string) *ParkingSpot
+        +WithSpotSize(SpotSize) *ParkingSpot
+        +isAvailable() bool
+        +CanVehicleFit(Vehicle) bool
+        +Park(Vehicle) bool
+        +RemoveVehicle()
+    }
+    
+    class Level {
+        -floor: int
+        -spots: []*ParkingSpot
+        -mu: sync.Mutex
+        +ParkVehicle(Vehicle) *ParkingSpot
+    }
+    
+    class ParkingLot {
+        -levels: []*Level
+        -tickets: map[string]*Ticket
+        -ticketCount: int
+        -hourlyRate: float64
+        -paymentProcessor: PaymentProcessor
+        -mu: sync.Mutex
+        +AddLevel(*Level)
+        +ParkVehicle(Vehicle) *Ticket
+        +ExitVehicle(string, PaymentMethod) float64
+    }
+    
+    class Ticket {
+        -id: string
+        -fee: float64
+        -ticketPrice: float64
+        -vehicleType: VehicleType
+        -vehicle: Vehicle
+        -spotSize: SpotSize
+        -parkingSpot: *ParkingSpot
+        -entryTime: time.Time
+        -exitTime: time.Time
+    }
+    
+    class PaymentMethod {
+        <<interface>>
+        +ProcessPayment(float64) bool
+        +GetPaymentType() string
+    }
+    
+    class UPIPayment {
+        -UpiID: string
+        -Pin: string
+        +ProcessPayment(float64) bool
+        +GetPaymentType() string
+    }
+    
+    class PaymentProcessor {
+        +ProcessPayment(*Ticket, PaymentMethod, float64) bool
+    }
+    
+    class VehicleType {
+        <<enumeration>>
+        BIKE
+        CAR
+        TRUCK
+    }
+    
+    class SpotSize {
+        <<enumeration>>
+        SMALL
+        MEDIUM
+        LARGE
+    }
+    
+    %% Relationships
+    Vehicle <|-- Bike
+    Vehicle <|-- Car
+    Vehicle <|-- Truck
+    VehicleFactory --> Vehicle : creates
+    
+    ParkingLot --> Level : contains
+    Level --> ParkingSpot : contains
+    ParkingSpot --> Vehicle : parks
+    
+    ParkingLot --> Ticket : manages
+    Ticket --> Vehicle : references
+    Ticket --> ParkingSpot : references
+    
+    PaymentMethod <|-- UPIPayment
+    ParkingLot --> PaymentProcessor : uses
+    PaymentProcessor --> PaymentMethod : processes
+    
+    Vehicle --> VehicleType : has
+    Vehicle --> SpotSize : requires
+    ParkingSpot --> SpotSize : has
